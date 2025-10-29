@@ -10,19 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Typography, Spacing, GlobalStyles } from '../styles';
 import { useAuth } from '../contexts/AuthContext';
+import { User } from '../models';
 
-interface MainScreenProps {}
-
-const MainScreen: React.FC<MainScreenProps> = () => {
-  const { 
-    user, 
-    firebaseUser, 
-    signOut, 
-    isAdmin, 
-    isInstructor, 
-    isClient 
-  } = useAuth();
-
+const MainScreen: React.FC = () => {
+  const { user, signOut } = useAuth();
+  
   const handleLogout = async (): Promise<void> => {
     Alert.alert(
       'Wylogowanie',
@@ -35,12 +27,12 @@ const MainScreen: React.FC<MainScreenProps> = () => {
         {
           text: 'Wyloguj',
           style: 'destructive',
-          onPress: async () => {
+          onPress: async (): Promise<void> => {
             try {
               await signOut();
               console.log('Użytkownik wylogowany');
-            } catch (error) {
-              console.error('Logout error:', error);
+            } catch (error: any) {
+              console.error('Błąd wylogowania:', error);
               Alert.alert('Błąd', 'Nie udało się wylogować');
             }
           },
@@ -50,115 +42,213 @@ const MainScreen: React.FC<MainScreenProps> = () => {
   };
 
   const getUserProfile = async (): Promise<void> => {
-    const profile = {
-      email: firebaseUser?.email,
-      displayName: firebaseUser?.displayName,
-      emailVerified: firebaseUser?.emailVerified,
-      uid: firebaseUser?.uid,
-      role: user?.role || 'client',
-      practicalAccess: user?.hasPracticalAccess || false,
-      theoryAccess: user?.hasTheoryAccess || false,
-      sailingExperience: user?.sailingExperience || 'beginner'
-    };
-    
+    if (user) {
+      Alert.alert(
+        'Profil użytkownika',
+        JSON.stringify(user, null, 2)
+      );
+    } else {
+      Alert.alert('Błąd', 'Brak danych użytkownika');
+    }
+  };
+
+  const handleSailingTrip = (): void => {
     Alert.alert(
-      'Profil użytkownika',
-      JSON.stringify(profile, null, 2)
+      '⛵ Planowanie wyprawy',
+      'Funkcja planowania wypraw żeglarskich będzie wkrótce dostępna!',
+      [
+        {
+          text: 'Świetnie!',
+          style: 'default',
+        },
+      ]
     );
   };
 
+  const handleWeatherCheck = (): void => {
+    Alert.alert(
+      '🌊 Sprawdzanie pogody',
+      'Funkcja sprawdzania warunków pogodowych będzie wkrótce dostępna!',
+      [
+        {
+          text: 'Rozumiem',
+          style: 'default',
+        },
+      ]
+    );
+  };
+
+  const handleCommunity = (): void => {
+    Alert.alert(
+      '👥 Społeczność żeglarzy',
+      'Funkcja społeczności żeglarzy będzie wkrótce dostępna!',
+      [
+        {
+          text: 'Super!',
+          style: 'default',
+        },
+      ]
+    );
+  };
+
+  const handleLearning = (): void => {
+    Alert.alert(
+      '📚 Nauka żeglarstwa',
+      'Moduły edukacyjne będą wkrótce dostępne!',
+      [
+        {
+          text: 'Nie mogę się doczekać!',
+          style: 'default',
+        },
+      ]
+    );
+  };
+
+  const getRoleDisplayName = (role: string): string => {
+    switch (role) {
+      case 'admin':
+        return 'Administrator';
+      case 'instructor':
+        return 'Instruktor';
+      case 'client':
+        return 'Żeglarz';
+      default:
+        return 'Użytkownik';
+    }
+  };
+
+  const getRoleEmoji = (role: string): string => {
+    switch (role) {
+      case 'admin':
+        return '👑';
+      case 'instructor':
+        return '🧑‍🏫';
+      case 'client':
+        return '⛵';
+      default:
+        return '👤';
+    }
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView style={[GlobalStyles.container, styles.container]}>
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header Section */}
         <View style={styles.header}>
-          <Text style={styles.welcomeText}>⛵</Text>
-          <Text style={styles.title}>Witaj w Kocham Żagle!</Text>
-          <Text style={styles.subtitle}>
-            {user?.name || firebaseUser?.displayName || firebaseUser?.email || 'Żeglarzu'}
-          </Text>
+          <View style={styles.welcomeContainer}>
+            <Text style={styles.welcomeText}>
+              Witaj, {user?.name || 'Żeglarzu'}! 🌊
+            </Text>
+            <View style={styles.roleContainer}>
+              <Text style={styles.roleEmoji}>
+                {getRoleEmoji(user?.role || 'client')}
+              </Text>
+              <Text style={styles.roleText}>
+                {getRoleDisplayName(user?.role || 'client')}
+              </Text>
+            </View>
+          </View>
         </View>
 
-        <View style={styles.userInfo}>
-          <Text style={styles.sectionTitle}>Informacje o koncie</Text>
-          <Text style={styles.userText}>Email: {firebaseUser?.email}</Text>
-          <Text style={styles.userText}>
-            Status: {firebaseUser?.emailVerified ? 'Zweryfikowany' : 'Niezweryfikowany'}
-          </Text>
-          <Text style={styles.userText}>
-            Rola: {isAdmin ? '👑 Administrator' : isInstructor ? '🧑‍🏫 Instruktor' : '👤 Klient'}
-          </Text>
-          <Text style={styles.userText}>
-            Praktyka: {user?.hasPracticalAccess ? '✅ Dostępna' : '❌ Niedostępna'}
-          </Text>
-          <Text style={styles.userText}>
-            Teoria: {user?.hasTheoryAccess ? '✅ Dostępna' : '❌ Niedostępna'}
-          </Text>
+        {/* Quick Actions */}
+        <View style={styles.actionsSection}>
+          <Text style={styles.sectionTitle}>🚤 Szybkie akcje</Text>
+          
+          <View style={styles.actionsGrid}>
+            <TouchableOpacity 
+              style={[styles.actionCard, styles.primaryAction]}
+              onPress={handleSailingTrip}
+            >
+              <Text style={styles.actionIcon}>⛵</Text>
+              <Text style={styles.actionTitle}>Planuj wyprawę</Text>
+              <Text style={styles.actionSubtitle}>Nowa przygoda na wodzie</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.actionCard, styles.secondaryAction]}
+              onPress={handleWeatherCheck}
+            >
+              <Text style={styles.actionIcon}>🌊</Text>
+              <Text style={styles.actionTitle}>Sprawdź pogodę</Text>
+              <Text style={styles.actionSubtitle}>Warunki na morzu</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.actionCard, styles.tertiaryAction]}
+              onPress={handleCommunity}
+            >
+              <Text style={styles.actionIcon}>👥</Text>
+              <Text style={styles.actionTitle}>Społeczność</Text>
+              <Text style={styles.actionSubtitle}>Połącz się z żeglarzami</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.actionCard, styles.quaternaryAction]}
+              onPress={handleLearning}
+            >
+              <Text style={styles.actionIcon}>📚</Text>
+              <Text style={styles.actionTitle}>Nauka</Text>
+              <Text style={styles.actionSubtitle}>Kursy żeglarskie</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        <View style={styles.buttonsContainer}>
+        {/* User Info Section */}
+        <View style={styles.userSection}>
+          <Text style={styles.sectionTitle}>👤 Twój profil</Text>
+          
+          <View style={styles.userCard}>
+            <View style={styles.userInfo}>
+              <Text style={styles.userLabel}>Email:</Text>
+              <Text style={styles.userValue}>{user?.email || 'Nie podano'}</Text>
+            </View>
+            
+            <View style={styles.userInfo}>
+              <Text style={styles.userLabel}>Doświadczenie:</Text>
+              <Text style={styles.userValue}>
+                {user?.sailingExperience === 'beginner' ? '🔰 Początkujący' :
+                 user?.sailingExperience === 'intermediate' ? '⚓ Średniozaawansowany' :
+                 user?.sailingExperience === 'advanced' ? '🏆 Zaawansowany' :
+                 '❓ Nie określono'}
+              </Text>
+            </View>
+
+            <View style={styles.userInfo}>
+              <Text style={styles.userLabel}>Dostępy:</Text>
+              <View style={styles.accessContainer}>
+                <Text style={[styles.accessBadge, user?.hasTheoryAccess && styles.accessActive]}>
+                  📖 Teoria
+                </Text>
+                <Text style={[styles.accessBadge, user?.hasPracticalAccess && styles.accessActive]}>
+                  ⛵ Praktyka
+                </Text>
+              </View>
+            </View>
+          </View>
+
           <TouchableOpacity 
-            style={styles.button}
+            style={styles.profileButton}
             onPress={getUserProfile}
           >
-            <Text style={styles.buttonText}>📋 Zobacz profil</Text>
+            <Text style={styles.profileButtonText}>📋 Zobacz pełny profil</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.button, styles.secondaryButton]}
-            onPress={() => Alert.alert('Funkcja w budowie', 'Ta funkcja będzie dostępna wkrótce!')}
-          >
-            <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-              🌊 Historia żeglowania
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.button, styles.secondaryButton]}
-            onPress={() => Alert.alert('Funkcja w budowie', 'Ta funkcja będzie dostępna wkrótce!')}
-          >
-            <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-              ⭐ Ulubione miejsca
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.button, styles.secondaryButton]}
-            onPress={() => Alert.alert('Funkcja w budowie', 'Ta funkcja będzie dostępna wkrótce!')}
-          >
-            <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-              🌤️ Pogoda żeglarska
-            </Text>
-          </TouchableOpacity>
-
-          {/* Admin Panel - tylko dla administratorów */}
-          {isAdmin && (
-            <TouchableOpacity 
-              style={[styles.button, styles.adminButton]}
-              onPress={() => Alert.alert('Panel Admin', 'Panel administratora zostanie wkrótce dodany!')}
-            >
-              <Text style={styles.buttonText}>⚙️ Panel Administratora</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Instructor Panel - tylko dla instruktorów */}
-          {isInstructor && (
-            <TouchableOpacity 
-              style={[styles.button, styles.instructorButton]}
-              onPress={() => Alert.alert('Panel Instruktora', 'Panel instruktora zostanie wkrótce dodany!')}
-            >
-              <Text style={styles.buttonText}>🎓 Panel Instruktora</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
-        <TouchableOpacity 
-          style={[styles.button, styles.logoutButton]}
-          onPress={handleLogout}
-        >
-          <Text style={[styles.buttonText, styles.logoutButtonText]}>
-            Wyloguj się
-          </Text>
-        </TouchableOpacity>
+        {/* Settings Section */}
+        <View style={styles.settingsSection}>
+          <Text style={styles.sectionTitle}>⚙️ Ustawienia</Text>
+          
+          <TouchableOpacity 
+            style={styles.logoutButton}
+            onPress={handleLogout}
+          >
+            <Text style={styles.logoutButtonText}>🚪 Wyloguj się</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -166,100 +256,174 @@ const MainScreen: React.FC<MainScreenProps> = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: Colors.gray100,
   },
-  content: {
-    flexGrow: 1,
-    padding: Spacing.lg,
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: Spacing.xl,
   },
   header: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xl,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  welcomeContainer: {
     alignItems: 'center',
-    marginBottom: Spacing.xl,
   },
   welcomeText: {
-    fontSize: 48,
+    fontSize: Typography.fontSize.xl,
+    fontWeight: '700' as const,
+    color: Colors.white,
+    textAlign: 'center',
     marginBottom: Spacing.sm,
   },
-  title: {
-    fontSize: Typography.fontSize.xl,
-    fontWeight: 'bold',
-    color: Colors.primary,
-    textAlign: 'center',
-    marginBottom: Spacing.xs,
+  roleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
   },
-  subtitle: {
-    fontSize: Typography.fontSize.lg,
-    color: Colors.gray600,
-    textAlign: 'center',
+  roleEmoji: {
+    fontSize: 18,
+    marginRight: Spacing.sm,
   },
-  userInfo: {
-    backgroundColor: Colors.white,
+  roleText: {
+    fontSize: Typography.fontSize.sm,
+    fontWeight: '500' as const,
+    color: Colors.white,
+  },
+  actionsSection: {
     padding: Spacing.lg,
-    borderRadius: 12,
-    marginBottom: Spacing.xl,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
   },
   sectionTitle: {
     fontSize: Typography.fontSize.lg,
-    fontWeight: 'bold',
-    color: Colors.gray800,
+    fontWeight: '700' as const,
+    color: Colors.gray900,
     marginBottom: Spacing.md,
   },
-  userText: {
+  actionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  actionCard: {
+    width: '48%',
+    padding: Spacing.md,
+    borderRadius: 16,
+    marginBottom: Spacing.md,
+    alignItems: 'center',
+    shadowColor: Colors.gray900,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  primaryAction: {
+    backgroundColor: Colors.primary,
+  },
+  secondaryAction: {
+    backgroundColor: '#3B82F6',
+  },
+  tertiaryAction: {
+    backgroundColor: '#10B981',
+  },
+  quaternaryAction: {
+    backgroundColor: '#F59E0B',
+  },
+  actionIcon: {
+    fontSize: 32,
+    marginBottom: Spacing.sm,
+  },
+  actionTitle: {
     fontSize: Typography.fontSize.base,
+    fontWeight: '700' as const,
+    color: Colors.white,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  actionSubtitle: {
+    fontSize: Typography.fontSize.sm,
+    color: 'rgba(255, 255, 255, 0.9)',
+    textAlign: 'center',
+  },
+  userSection: {
+    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.lg,
+  },
+  userCard: {
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    padding: Spacing.lg,
+    shadowColor: Colors.gray900,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  userInfo: {
+    marginBottom: Spacing.md,
+  },
+  userLabel: {
+    fontSize: Typography.fontSize.sm,
+    fontWeight: '500' as const,
     color: Colors.gray600,
-    marginBottom: Spacing.xs,
+    marginBottom: 4,
   },
-  buttonsContainer: {
-    marginBottom: Spacing.xl,
+  userValue: {
+    fontSize: Typography.fontSize.base,
+    fontWeight: '500' as const,
+    color: Colors.gray900,
   },
-  button: {
+  accessContainer: {
+    flexDirection: 'row',
+    marginTop: 4,
+  },
+  accessBadge: {
+    fontSize: Typography.fontSize.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    backgroundColor: Colors.gray200,
+    color: Colors.gray600,
+    borderRadius: 12,
+    marginRight: Spacing.sm,
+    overflow: 'hidden',
+  },
+  accessActive: {
+    backgroundColor: Colors.primary,
+    color: Colors.white,
+  },
+  profileButton: {
     backgroundColor: Colors.primary,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
     borderRadius: 12,
-    marginBottom: Spacing.md,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    marginTop: Spacing.md,
   },
-  buttonText: {
-    color: Colors.white,
+  profileButtonText: {
     fontSize: Typography.fontSize.base,
-    fontWeight: '600',
+    fontWeight: '700' as const,
+    color: Colors.white,
   },
-  secondaryButton: {
-    backgroundColor: Colors.white,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  secondaryButtonText: {
-    color: Colors.primary,
-  },
-  adminButton: {
-    backgroundColor: Colors.error,
-  },
-  instructorButton: {
-    backgroundColor: '#7c2d12',
+  settingsSection: {
+    paddingHorizontal: Spacing.lg,
   },
   logoutButton: {
     backgroundColor: Colors.error,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: 12,
+    alignItems: 'center',
   },
   logoutButtonText: {
+    fontSize: Typography.fontSize.base,
+    fontWeight: '700' as const,
     color: Colors.white,
   },
 });

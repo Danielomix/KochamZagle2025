@@ -17,24 +17,41 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, GlobalStyles, SailingTheme } from '../styles';
 import AuthStyles from '../styles/AuthStyles';
 import { useAuth } from '../contexts/AuthContext';
+import { UserCreateData } from '../models';
 
-const AuthScreen = () => {
+// TypeScript interfaces
+interface FormData {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+interface FormErrors {
+  name?: string | null;
+  email?: string | null;
+  password?: string | null;
+  confirmPassword?: string | null;
+  general?: string | null;
+}
+
+const AuthScreen: React.FC = () => {
   const { signInWithEmail, signInWithGoogle, signUp } = useAuth();
-  const [isLoginMode, setIsLoginMode] = useState(true);
-  const [formData, setFormData] = useState({
+  const [isLoginMode, setIsLoginMode] = useState<boolean>(true);
+  const [formData, setFormData] = useState<FormData>({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
   });
-  const [errors, setErrors] = useState({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const isDarkMode = useColorScheme() === 'dark';
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
-  const handleInputChange = (field, value) => {
+  const handleInputChange = (field: keyof FormData, value: string): void => {
     setFormData(prev => ({
       ...prev,
       [field]: value,
@@ -49,11 +66,11 @@ const AuthScreen = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (): Promise<void> => {
     setIsLoading(true);
     try {
       await signInWithGoogle();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Google Sign-In failed:', error);
       Alert.alert('Błąd', 'Nie udało się zalogować przez Google');
     } finally {
@@ -61,7 +78,7 @@ const AuthScreen = () => {
     }
   };
 
-  const toggleAuthMode = () => {
+  const toggleAuthMode = (): void => {
     console.log('Toggle auth mode:', isLoginMode ? 'login -> register' : 'register -> login');
     
     // Animacja przejścia
@@ -89,38 +106,8 @@ const AuthScreen = () => {
     }));
   };
 
-  const handleForgotPassword = async () => {
-    if (!formData.email.trim()) {
-      setErrors({ email: 'Wprowadź adres email aby zresetować hasło' });
-      return;
-    }
-
-    if (!authService.isValidEmail(formData.email)) {
-      setErrors({ email: 'Wprowadź prawidłowy adres email' });
-      return;
-    }
-
-    setIsLoading(true);
-    setErrors({});
-
-    try {
-      await authService.sendPasswordResetEmail(formData.email);
-      
-      Alert.alert(
-        'Link wysłany!',
-        'Link do resetowania hasła został wysłany na Twój email!',
-        [{ text: 'OK' }]
-      );
-    } catch (error) {
-      console.error('Błąd resetowania hasła:', error);
-      setErrors({ general: error.message || 'Wystąpił błąd. Spróbuj ponownie.' });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
+  const validateForm = (): boolean => {
+    const newErrors: FormErrors = {};
 
     // Walidacja email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -154,7 +141,7 @@ const AuthScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (): Promise<void> => {
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -167,17 +154,23 @@ const AuthScreen = () => {
         Alert.alert('Sukces!', 'Zalogowano pomyślnie!');
       } else {
         // Rejestracja
-        await signUp(formData.email, formData.password, {
+        const userData: UserCreateData = {
+          email: formData.email,
           name: formData.name,
+          role: 'client',
+          hasPracticalAccess: false,
+          hasTheoryAccess: true,
           sailingExperience: 'beginner',
           preferences: {
             notifications: true,
             weatherAlerts: true,
-          }
-        });
+          },
+        };
+        
+        await signUp(formData.email, formData.password, userData);
         Alert.alert('Sukces!', 'Konto zostało utworzone pomyślnie!');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Błąd uwierzytelniania:', error);
       setErrors({ general: error.message || 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.' });
     } finally {
@@ -396,22 +389,6 @@ const AuthScreen = () => {
                 🔑 Zaloguj przez Google
               </Text>
             </TouchableOpacity>
-
-            {/* Forgot Password - Only in login mode */}
-            {isLoginMode && (
-              <TouchableOpacity 
-                onPress={handleForgotPassword}
-                style={AuthStyles.forgotPasswordButton}
-                disabled={isLoading}
-              >
-                <Text style={[
-                  AuthStyles.forgotPasswordText,
-                  { color: isDarkMode ? Colors.darkTextSecondary : Colors.gray600 }
-                ]}>
-                  Zapomniałeś hasła?
-                </Text>
-              </TouchableOpacity>
-            )}
 
             {/* Przełączanie trybu - Enhanced */}
             <View style={AuthStyles.switchModeSection}>
