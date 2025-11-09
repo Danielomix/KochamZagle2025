@@ -17,6 +17,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, userData: UserCreateData) => Promise<void>;
   signOut: () => Promise<void>;
   updateUserProfile: (updates: Partial<User>) => Promise<void>;
+  forceCreateUserProfile: () => Promise<void>; // DEBUG FUNCTION
   
   // Role-based access
   hasRole: (role: UserRole) => boolean;
@@ -76,9 +77,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Fetch user data from Firestore
   const fetchUserData = async (uid: string): Promise<User> => {
+    console.log('🔍 fetchUserData: Getting document for UID:', uid);
     const userDoc = await firebaseService.getUserDocument(uid);
+    
+    console.log('🔍 fetchUserData: Document exists?', userDoc.exists());
+    if (userDoc.exists()) {
+      console.log('🔍 fetchUserData: Document data:', userDoc.data());
+    }
 
-    if (!userDoc.exists) {
+    if (!userDoc.exists()) {
+      console.log('❌ fetchUserData: User document NOT found, throwing error');
       throw new Error('User document not found');
     }
 
@@ -127,10 +135,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signInWithGoogle = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      await firebaseService.signInWithGoogle();
+      console.log('🚀 Starting Google Sign-In...');
+      
+      const result = await firebaseService.signInWithGoogle();
+      console.log('✅ Google Sign-In successful for:', result.user.email);
+      
+      // FORCE CHECK AND CREATE USER PROFILE if it doesn't exist
+      console.log('🔍 Checking if user profile exists in Firestore for UID:', result.user.uid);
+      try {
+        const existingUserData = await fetchUserData(result.user.uid);
+        console.log('✅ User profile found with data:', existingUserData);
+      } catch (fetchError) {
+        console.log('📝 User profile not found, creating one for:', result.user.email);
+        console.log('📝 Error details:', fetchError);
+        await createUserProfile(result.user);
+        console.log('✅ User profile created successfully for:', result.user.email);
+        
+        // Verify creation by fetching again
+        try {
+          const newUserData = await fetchUserData(result.user.uid);
+          console.log('🎯 Verified: New user profile data:', newUserData);
+        } catch (verifyError) {
+          console.error('❌ Failed to verify user profile creation:', verifyError);
+        }
+      }
+      
+      console.log('🎉 Google Sign-In process completed');
       // Auth state change will be handled by the listener
     } catch (error) {
-      console.error('Google sign-in error:', error);
+      console.error('❌ Google sign-in error:', error);
       Alert.alert('Błąd logowania', 'Nie udało się zalogować przez Google. Spróbuj ponownie.');
       throw error;
     } finally {
@@ -235,6 +268,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       : user.hasTheoryAccess;
   };
 
+  // Force create a new user profile (for debugging)
+  const forceCreateUserProfile = async (): Promise<void> => {
+    try {
+      console.log('🔧 FORCE CREATING user profile...');
+      const fbUser = firebaseService.getCurrentUser();
+      if (fbUser) {
+        await createUserProfile(fbUser);
+        console.log('🎯 FORCED profile creation completed for:', fbUser.email);
+        
+        // Refresh user data
+        const newUserData = await fetchUserData(fbUser.uid);
+        setUser(newUserData);
+        console.log('🔄 User state updated with new profile');
+      }
+    } catch (error) {
+      console.error('❌ Force create profile error:', error);
+      Alert.alert('Debug Error', `Force create failed: ${error}`);
+    }
+  };
+
   const isAdmin = user?.role === 'admin';
   const isInstructor = user?.role === 'instructor';
   const isClient = user?.role === 'client';
@@ -253,6 +306,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     signUp,
     signOut,
     updateUserProfile,
+    forceCreateUserProfile, // DEBUG FUNCTION
     
     // Role-based access
     hasRole,

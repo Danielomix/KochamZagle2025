@@ -14,6 +14,10 @@ import ReportsScreen from '../screens/ReportsScreen';
 import TheorySectionScreen from '../screens/TheorySectionScreen';
 import PracticalSectionScreen from '../screens/PracticalSectionScreen';
 import TestsAndQuizzesScreen from '../screens/TestsAndQuizzesScreen';
+import TrainingCalendarScreen from '../screens/TrainingCalendarScreen';
+import TheoryTestsScreen from '../screens/TheoryTestsScreen';
+import MyScheduleScreen from '../screens/MyScheduleScreen';
+import BookingCalendarScreen from '../screens/BookingCalendarScreen';
 
 // Navigation types
 export type RootStackParamList = {
@@ -22,6 +26,10 @@ export type RootStackParamList = {
   Courses: undefined;
   CourseDetails: { courseId: string };
   AdminDashboard: undefined;
+  TrainingCalendar: undefined;
+  TheoryTests: undefined;
+  MySchedule: undefined;
+  BookingCalendar: undefined;
   TheorySection: { courseId: string };
   PracticalSection: { courseId: string };
   TestsAndQuizzes: { courseId: string };
@@ -102,6 +110,10 @@ function AppNavigator() {
             <RootStack.Screen name="Home" component={HomeScreen} />
             <RootStack.Screen name="Courses" component={CoursesListScreen} />
             <RootStack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
+            <RootStack.Screen name="TrainingCalendar" component={TrainingCalendarScreen} />
+            <RootStack.Screen name="TheoryTests" component={TheoryTestsScreen} />
+            <RootStack.Screen name="MySchedule" component={MyScheduleScreen} />
+            <RootStack.Screen name="BookingCalendar" component={BookingCalendarScreen} />
             <RootStack.Screen 
               name="CourseDetails" 
               component={CourseDetailsScreen}

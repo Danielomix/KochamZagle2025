@@ -26,6 +26,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <Text style={styles.welcomeSubtitle}>
         {getRoleDisplayName(user?.role)}
       </Text>
+      {isClient && !user?.hasPracticalAccess && (
+        <Text style={styles.accessInfo}>
+          💡 Aby zapisywać się na szkolenia praktyczne, wykup dostęp praktyczny
+        </Text>
+      )}
+      {isClient && user?.hasPracticalAccess && (
+        <Text style={styles.accessInfoPositive}>
+          ✅ Masz dostęp do szkoleń praktycznych
+        </Text>
+      )}
     </View>
   );
 
@@ -41,9 +51,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   const renderClientTiles = () => (
     <View style={styles.tilesContainer}>
-      {renderTile('Szkolenia', '📚', () => navigation?.navigate('Courses'), '#1e40af')}
-      {renderTile('Edukacja', '🎓', () => navigation?.navigate('TheorySection', { courseId: 'theory-1' }), '#059669')}
-      {renderTile('Terminarz', '📅', () => {/* TODO: Navigate to calendar */}, '#dc2626')}
+      {renderTile('Zapisy na Szkolenia', '�', () => navigation?.navigate('BookingCalendar'), '#1e40af')}
+      {renderTile('Testy Teoretyczne', '🧠', () => navigation?.navigate('TheoryTests'), '#059669')}
+      {renderTile('Mój Terminarz', '�', () => navigation?.navigate('MySchedule'), '#dc2626')}
       {renderTile('Mój Profil', '👤', () => {/* TODO: Navigate to profile */}, '#7c3aed')}
     </View>
   );
@@ -51,7 +61,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const renderInstructorTiles = () => (
     <View style={styles.tilesContainer}>
       {renderTile('Kursy', '📚', () => navigation?.navigate('Courses'), '#1e40af')}
-      {renderTile('Kursanci', '👥', () => {/* TODO: Navigate to students */}, '#059669')}
+      {renderTile('Testy Teoretyczne', '🧠', () => navigation?.navigate('TheoryTests'), '#059669')}
       {renderTile('Plan Zajęć', '📅', () => {/* TODO: Navigate to schedule */}, '#dc2626')}
       {renderTile('Raporty', '📊', () => navigation?.navigate('Reports'), '#ea580c')}
     </View>
@@ -59,12 +69,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   const renderAdminTiles = () => (
     <View style={styles.tilesContainer}>
-      {renderTile('Panel Admin', '⚙️', () => navigation?.navigate('AdminDashboard'), '#1e40af')}
-      {renderTile('Kursy', '📚', () => navigation?.navigate('Courses'), '#059669')}
-      {renderTile('Raporty', '📊', () => navigation?.navigate('Reports'), '#ea580c')}
-      {renderTile('Użytkownicy', '👥', () => {/* TODO: Navigate to users */}, '#7c3aed')}
-      {renderTile('Ustawienia', '🔧', () => {/* TODO: Navigate to settings */}, '#dc2626')}
-      {renderTile('Statystyki', '📈', () => {/* TODO: Navigate to analytics */}, '#059669')}
+      {renderTile('Panel Administracyjny', '⚙️', () => navigation?.navigate('AdminDashboard'), '#1e40af')}
+      {renderTile('Terminarz Szkoleń', '📅', () => navigation?.navigate('TrainingCalendar'), '#059669')}
     </View>
   );
 
@@ -166,6 +172,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold' as const,
     color: '#ffffff',
+    textAlign: 'center' as const,
+  },
+  accessInfo: {
+    fontSize: 14,
+    color: '#f59e0b',
+    marginTop: 8,
+    textAlign: 'center' as const,
+  },
+  accessInfoPositive: {
+    fontSize: 14,
+    color: '#059669',
+    marginTop: 8,
     textAlign: 'center' as const,
   },
 });

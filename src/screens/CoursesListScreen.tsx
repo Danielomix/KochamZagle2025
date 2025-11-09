@@ -1,91 +1,54 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   Alert,
+  SafeAreaView,
   ActivityIndicator,
+  StyleSheet,
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { Course, CourseType } from '../models';
+import { Course } from '../models';
+import courseService from '../services/courseService';
+import { GlobalStyles } from '../styles';
 
-interface CoursesListScreenProps {}
+interface CoursesListScreenProps {
+  navigation: any;
+}
 
-const CoursesListScreen: React.FC<CoursesListScreenProps> = () => {
+const CoursesListScreen: React.FC<CoursesListScreenProps> = ({ navigation }) => {
   const { user, isAdmin, isInstructor, hasAccess } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [filteredCourses, setFilteredCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'theoretical' | 'practical'>('all');
 
   useEffect(() => {
     loadCourses();
   }, []);
 
   useEffect(() => {
-    filterCourses();
-  }, [courses, selectedFilter]);
+    // Wszystkie kursy są teraz praktyczne - nie potrzebujemy filtrowania
+    setFilteredCourses(courses.filter(course => {
+      // Sprawdź uprawnienia dostępu
+      if (isAdmin || isInstructor) {
+        return true;
+      }
+      // Dla użytkowników sprawdź dostęp do praktyki
+      return user?.hasPracticalAccess;
+    }));
+  }, [courses, user, isAdmin, isInstructor]);
 
   const loadCourses = async () => {
     try {
       setLoading(true);
-      // TODO: Pobierz kursy z Firebase
-      // Na razie używamy przykładowych danych
-      const mockCourses: Course[] = [
-        {
-          id: '1',
-          title: 'Podstawy żeglarstwa',
-          description: 'Kurs dla początkujących żeglarzy. Nauka podstaw teorii i praktyki.',
-          type: 'theoretical',
-          price: 299,
-          instructorId: 'instructor1',
-          instructorName: 'Jan Kowalski',
-          materials: [],
-          tests: [],
-          duration: 20,
-          difficulty: 'beginner',
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: '2',
-          title: 'Praktyka na jachcie',
-          description: 'Kurs praktyczny - nauka żeglowania na prawdziwym jachcie.',
-          type: 'practical',
-          price: 899,
-          instructorId: 'instructor2',
-          instructorName: 'Anna Nowak',
-          availableSeats: 8,
-          materials: [],
-          tests: [],
-          duration: 40,
-          difficulty: 'intermediate',
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: '3',
-          title: 'Nawigacja i meteorologia',
-          description: 'Zaawansowany kurs teoretyczny o nawigacji i prognozowaniu pogody.',
-          type: 'theoretical',
-          price: 399,
-          instructorId: 'instructor1',
-          instructorName: 'Jan Kowalski',
-          materials: [],
-          tests: [],
-          duration: 15,
-          difficulty: 'advanced',
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
+      // Initialize courses if this is the first time
+      await courseService.initializeCourses();
       
-      setCourses(mockCourses);
+      // Load all courses from Firebase
+      const allCourses = await courseService.getAllCourses();
+      setCourses(allCourses);
     } catch (error) {
       console.error('Error loading courses:', error);
       Alert.alert('Błąd', 'Nie udało się załadować kursów');
@@ -94,87 +57,12 @@ const CoursesListScreen: React.FC<CoursesListScreenProps> = () => {
     }
   };
 
-  const filterCourses = () => {
-    let filtered = courses;
-    
-    if (selectedFilter !== 'all') {
-      filtered = courses.filter(course => course.type === selectedFilter);
-    }
-    
-    // Filtruj według uprawnień użytkownika
-    if (!isAdmin && !isInstructor) {
-      filtered = filtered.filter(course => {
-        if (course.type === 'theoretical') {
-          return user?.hasTheoryAccess;
-        }
-        if (course.type === 'practical') {
-          return user?.hasPracticalAccess;
-        }
-        return true;
-      });
-    }
-    
-    setFilteredCourses(filtered);
-  };
-
   const handleCoursePress = (courseId: string) => {
-    // TODO: Navigate to CourseDetailsScreen
-    Alert.alert('Info', `Przejście do kursu: ${courseId}`);
+    navigation.navigate('CourseDetailsScreen', { courseId });
   };
-
-  const renderFilterButtons = () => (
-    <View style={styles.filterContainer}>
-      <TouchableOpacity
-        style={[
-          styles.filterButton,
-          selectedFilter === 'all' && styles.activeFilterButton
-        ]}
-        onPress={() => setSelectedFilter('all')}
-      >
-        <Text style={[
-          styles.filterButtonText,
-          selectedFilter === 'all' && styles.activeFilterButtonText
-        ]}>
-          Wszystkie
-        </Text>
-      </TouchableOpacity>
-      
-      <TouchableOpacity
-        style={[
-          styles.filterButton,
-          selectedFilter === 'theoretical' && styles.activeFilterButton
-        ]}
-        onPress={() => setSelectedFilter('theoretical')}
-      >
-        <Text style={[
-          styles.filterButtonText,
-          selectedFilter === 'theoretical' && styles.activeFilterButtonText
-        ]}>
-          Teoria
-        </Text>
-      </TouchableOpacity>
-      
-      <TouchableOpacity
-        style={[
-          styles.filterButton,
-          selectedFilter === 'practical' && styles.activeFilterButton
-        ]}
-        onPress={() => setSelectedFilter('practical')}
-      >
-        <Text style={[
-          styles.filterButtonText,
-          selectedFilter === 'practical' && styles.activeFilterButtonText
-        ]}>
-          Praktyka
-        </Text>
-      </TouchableOpacity>
-    </View>
-  );
 
   const renderCourseCard = (course: Course) => {
-    const canAccess = isAdmin || isInstructor || 
-      (course.type === 'theoretical' && user?.hasTheoryAccess) ||
-      (course.type === 'practical' && user?.hasPracticalAccess);
+    const canAccess = isAdmin || isInstructor || user?.hasPracticalAccess;
 
     return (
       <TouchableOpacity
@@ -248,7 +136,12 @@ const CoursesListScreen: React.FC<CoursesListScreenProps> = () => {
 
   return (
     <View style={styles.container}>
-      {renderFilterButtons()}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Szkolenia Praktyczne</Text>
+        <Text style={styles.headerSubtitle}>
+          Wybierz szkolenie praktyczne na jachcie
+        </Text>
+      </View>
       
       <ScrollView 
         style={styles.scrollView}
@@ -290,30 +183,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8fafc',
   },
-  filterContainer: {
-    flexDirection: 'row' as const,
+  header: {
     padding: 20,
-    paddingBottom: 10,
-    justifyContent: 'space-around' as const,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
   },
-  filterButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#e5e7eb',
-    minWidth: 80,
-    alignItems: 'center' as const,
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold' as const,
+    color: '#1e293b',
+    marginBottom: 5,
   },
-  activeFilterButton: {
-    backgroundColor: '#3b82f6',
-  },
-  filterButtonText: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: '#374151',
-  },
-  activeFilterButtonText: {
-    color: '#ffffff',
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#64748b',
   },
   scrollView: {
     flex: 1,

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { Course } from '../models';
+import courseService from '../services/courseService';
 
 interface CourseDetailsScreenProps {
   route: {
@@ -33,51 +34,13 @@ const CourseDetailsScreen: React.FC<CourseDetailsScreenProps> = ({ route, naviga
   const loadCourseDetails = async () => {
     try {
       setLoading(true);
-      // TODO: Pobierz szczegóły kursu z Firebase
-      // Na razie używamy przykładowych danych
-      const mockCourse: Course = {
-        id: courseId,
-        title: 'Podstawy żeglarstwa',
-        description: 'Kompleksowy kurs dla początkujących żeglarzy. Nauczysz się podstaw teorii żeglarskiej, bezpieczeństwa na wodzie oraz praktycznych umiejętności potrzebnych do prowadzenia jachtu.',
-        type: 'theoretical',
-        price: 299,
-        instructorId: 'instructor1',
-        instructorName: 'Jan Kowalski',
-        materials: [
-          {
-            id: '1',
-            title: 'Wprowadzenie do żeglarstwa',
-            content: 'Podstawowe informacje o żeglarstwie...',
-            type: 'text',
-            order: 1,
-          },
-          {
-            id: '2',
-            title: 'Bezpieczeństwo na wodzie',
-            content: 'Zasady bezpieczeństwa...',
-            type: 'video',
-            url: 'https://example.com/video1',
-            order: 2,
-          },
-        ],
-        tests: [
-          {
-            id: '1',
-            title: 'Test podstawowy',
-            description: 'Test sprawdzający podstawową wiedzę',
-            questions: [],
-            passingScore: 70,
-            timeLimit: 30,
-          },
-        ],
-        duration: 20,
-        difficulty: 'beginner',
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      
-      setCourse(mockCourse);
+      const courseData = await courseService.getCourseById(courseId);
+      if (courseData) {
+        setCourse(courseData);
+      } else {
+        Alert.alert('Błąd', 'Nie znaleziono kursu');
+        navigation.goBack();
+      }
     } catch (error) {
       console.error('Error loading course details:', error);
       Alert.alert('Błąd', 'Nie udało się załadować szczegółów kursu');
@@ -88,19 +51,17 @@ const CourseDetailsScreen: React.FC<CourseDetailsScreenProps> = ({ route, naviga
 
   const canAccessCourse = () => {
     if (isAdmin || isInstructor) return true;
-    if (course?.type === 'theoretical') return user?.hasTheoryAccess;
-    if (course?.type === 'practical') return user?.hasPracticalAccess;
-    return false;
+    return user?.hasPracticalAccess;
   };
 
-  const handleStartCourse = () => {
-    if (!course) return;
-    
-    if (course.type === 'theoretical') {
-      navigation.navigate('TheorySection', { courseId: course.id });
-    } else {
-      navigation.navigate('PracticalSection', { courseId: course.id });
+    const handleStartCourse = () => {
+    if (!course || !canAccessCourse()) {
+      Alert.alert('Brak dostępu', 'Nie masz uprawnień do tego szkolenia praktycznego.');
+      return;
     }
+    
+    // Wszystkie kursy są praktyczne
+    navigation.navigate('PracticalSection', { courseId: course.id });
   };
 
   const handleTakeTest = () => {
@@ -115,10 +76,10 @@ const CourseDetailsScreen: React.FC<CourseDetailsScreenProps> = ({ route, naviga
       <View style={styles.courseMeta}>
         <View style={[
           styles.typeBadge,
-          course?.type === 'theoretical' ? styles.theoryBadge : styles.practicalBadge
+          styles.practicalBadge
         ]}>
           <Text style={styles.typeText}>
-            {course?.type === 'theoretical' ? '📚 Kurs teoretyczny' : '⛵ Kurs praktyczny'}
+            ⛵ Szkolenie praktyczne
           </Text>
         </View>
         
@@ -148,7 +109,7 @@ const CourseDetailsScreen: React.FC<CourseDetailsScreenProps> = ({ route, naviga
         <Text style={styles.infoValue}>{getDifficultyDisplayName(course?.difficulty)}</Text>
       </View>
       
-      {course?.type === 'practical' && course.availableSeats && (
+      {course?.availableSeats && (
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>👥 Dostępne miejsca:</Text>
           <Text style={styles.infoValue}>{course.availableSeats}</Text>
@@ -221,7 +182,7 @@ const CourseDetailsScreen: React.FC<CourseDetailsScreenProps> = ({ route, naviga
       <View style={styles.actionsCard}>
         <TouchableOpacity style={styles.primaryButton} onPress={handleStartCourse}>
           <Text style={styles.primaryButtonText}>
-            {course?.type === 'theoretical' ? '📚 Rozpocznij naukę' : '⛵ Zobacz praktykę'}
+            ⛵ Rozpocznij szkolenie praktyczne
           </Text>
         </TouchableOpacity>
         
